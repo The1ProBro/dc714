@@ -161,6 +161,16 @@ BEGIN:VEVENT
 UID:dc714-20@dc714
 DTSTART:20261209T180000
 DTEND:20261209T200000
+SEQUENCE:1
+STATUS:CANCELLED
+SUMMARY:CANCELLED: DC-714 Monthly Meeting
+LOCATION:Coastline Garden Grove Center\, Room 251 “Storm Center”\, 12901 S. Euclid St., Garden Grove, CA
+DESCRIPTION:Hacking • Learning • Community — DC-714 meets 6–8 PM. Join our Discord for updates: https://discord.com/channels/1241242117552996465/1241242117552996467
+END:VEVENT
+BEGIN:VEVENT
+UID:dc714-21@dc714
+DTSTART:20270210T180000
+DTEND:20270210T200000
 SUMMARY:DC-714 Monthly Meeting
 LOCATION:Coastline Garden Grove Center\, Room 251 “Storm Center”\, 12901 S. Euclid St., Garden Grove, CA
 DESCRIPTION:Hacking • Learning • Community — DC-714 meets 6–8 PM. Join our Discord for updates: https://discord.com/channels/1241242117552996465/1241242117552996467
