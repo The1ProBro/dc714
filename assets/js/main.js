@@ -10,7 +10,7 @@ function pad(n){ return n.toString().padStart(2,'0'); }
  * Returns Date objects for second Wednesday of each month for a given year,
  * skipping January and August. Meetings are 6:00–8:00 PM local time.
  */
-function dc714Meetings(year){
+function dc714Meetings(year, includeCancelled){
   const dates = [];
   for(let m=0; m<12; m++){
     if(m === 0 || m === 7) continue; // skip Jan (0) and Aug (7)
@@ -23,17 +23,23 @@ function dc714Meetings(year){
     secondWed.setHours(18,0,0,0);
     dates.push(secondWed);
   }
-  // Apply one-off reschedules (see dc714Moves below), then keep the list in date order
+  // Apply one-off reschedules (see dc714Moves below), drop cancelled meetings
+  // (unless the caller wants them for display), then keep the list in date order
   return dates.map(d => {
     const to = dc714Moves[meetingDateKey(d)];
     if(!to) return d;
     const p = to.split('-').map(Number);
     return new Date(p[0], p[1]-1, p[2], 18, 0, 0, 0);
-  }).sort((a,b) => a - b);
+  }).filter(d => includeCancelled || !dc714Cancelled[meetingDateKey(d)])
+    .sort((a,b) => a - b);
 }
 // One-off reschedules: 'original YYYY-MM-DD': 'new YYYY-MM-DD'
 const dc714Moves = {
   '2026-11-11': '2026-11-18'   // Veterans Day: venue closed
+};
+// Cancelled meetings: 'YYYY-MM-DD': 'note shown in the calendar table'
+const dc714Cancelled = {
+  '2026-12-09': 'Cancelled. Next meeting: Wednesday, Feb. 10, 2027'
 };
 // Note shown on the "Next Meeting" card for a rescheduled date (keyed by the NEW date)
 const dc714MoveNotes = {
@@ -49,7 +55,7 @@ function meetingDateKey(d){
 function nextMeeting(){
   const now = new Date();
   const years = [now.getFullYear(), now.getFullYear()+1];
-  const all = years.flatMap(dc714Meetings);
+  const all = years.flatMap(y => dc714Meetings(y));
   return all.find(d => d.getTime() >= now.getTime()) || null;
 }
 
@@ -78,16 +84,17 @@ function populateCalendarTable(){
   if(!target) return;
   const now = new Date();
   const years = [now.getFullYear(), now.getFullYear()+1];
-  const meetings = years.flatMap(dc714Meetings);
+  const meetings = years.flatMap(y => dc714Meetings(y, true));
   for(const d of meetings){
     const end = new Date(d); end.setHours(20,0,0,0);
-    const status = d.getTime() < now.getTime() ? 'Past' : 'Upcoming';
+    const cancelled = !!dc714Cancelled[meetingDateKey(d)];
+    const status = cancelled ? 'Cancelled' : (d.getTime() < now.getTime() ? 'Past' : 'Upcoming');
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${formatDate(d)}</td>
       <td>6:00 PM – 8:00 PM</td>
       <td>Room 251 “Storm Center”</td>
-      <td>${status}${dc714MoveNotes[meetingDateKey(d)] ? `<div class="small">${dc714MoveNotes[meetingDateKey(d)]}</div>` : ''}</td>
+      <td>${status}${dc714MoveNotes[meetingDateKey(d)] ? `<div class="small">${dc714MoveNotes[meetingDateKey(d)]}</div>` : ''}${cancelled ? `<div class="small">${dc714Cancelled[meetingDateKey(d)]}</div>` : ''}</td>
     `;
     target.appendChild(tr);
   }
@@ -124,6 +131,11 @@ const dc714Announcements = [
     text: 'Wednesday, Nov. 18: Man of Gold takes us through Knossos, a free, self-hosted pentest lab for practicing internal enumeration and lateral movement.',
     link: { text: 'Talk details', href: 'speakers.html' },
     expires: '2026-11-19'
+  },
+  {
+    title: 'December meeting cancelled',
+    text: 'There will be no DC-714 meeting on Wednesday, Dec. 9, 2026. Our next meeting is Wednesday, Feb. 10, 2027, 6\u20138 PM, Room 251 \u201cStorm Center\u201d.',
+    expires: '2027-02-11'   // shown through meeting day (Feb. 10), hidden from the 11th on
   }
 ];
 function renderAnnouncement(){
